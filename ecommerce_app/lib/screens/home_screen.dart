@@ -7,6 +7,7 @@ import 'package:ecommerce_app/screens/product_detail_screen.dart'; // 1. ADD THI
 import 'package:ecommerce_app/providers/cart_provider.dart'; // 1. ADD THIS
 import 'package:ecommerce_app/screens/cart_screen.dart'; // 2. ADD THIS
 import 'package:provider/provider.dart'; // 3. ADD THIS
+import 'package:ecommerce_app/screens/order_history_screen.dart'; // 1. ADD THIS
 
 class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
@@ -18,7 +19,7 @@ class HomeScreen extends StatefulWidget {
 // 5. Rename the main class to _HomeScreenState and extend State
 class _HomeScreenState extends State<HomeScreen> {
   // 1. A state variable to hold the user's role. Default to 'user'.
-  String _userRole = 'admin';
+  String _userRole = 'user';
   // 2. Get the current user from Firebase Auth
   final User? _currentUser = FirebaseAuth.instance.currentUser;
   // 3. This function runs ONCE when the screen is first created
@@ -67,16 +68,11 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        // 1. Use the _currentUser variable we defined
         title: Text(
-          _currentUser != null ? 'Welcome, ${_currentUser.email}' : 'Home',
+          _currentUser != null ? 'Welcome, ${_currentUser!.email}' : 'Home',
         ),
         actions: [
-          // 2. --- THIS IS THE MAGIC ---
-          //    This is a "collection-if". The IconButton will only
-          //    be built IF _userRole is equal to 'admin'.
-                    // 1. --- ADD THIS NEW WIDGET ---
-          // This is a special, efficient way to use Provider
+
           Consumer<CartProvider>(
             // 2. The "builder" function rebuilds *only* the icon
             builder: (context, cart, child) {
@@ -95,8 +91,21 @@ class _HomeScreenState extends State<HomeScreen> {
                       MaterialPageRoute(
                         builder: (context) => const CartScreen(),
                       ),
+                      
                     );
                   },
+                ),
+              );
+            },
+          ),
+          // 2. --- ADD THIS NEW BUTTON ---
+          IconButton(
+            icon: const Icon(Icons.receipt_long), // A "receipt" icon
+            tooltip: 'My Orders',
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (context) => const OrderHistoryScreen(),
                 ),
               );
             },
@@ -126,21 +135,19 @@ class _HomeScreenState extends State<HomeScreen> {
       ),
       // 1. REPLACE THE OLD "body: Center(...)" WITH THIS:
       body: StreamBuilder<QuerySnapshot>(
-        
         // 2. This is our query to Firestore
         stream: FirebaseFirestore.instance
             .collection('products')
             .orderBy('createdAt', descending: true) // 3. Show newest first
             .snapshots(),
-            
+
         // 4. The builder runs every time new data arrives from the stream
         builder: (context, snapshot) {
-          
           // 5. STATE 1: While data is loading
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
-          
+
           // 6. STATE 2: If an error occurs
           if (snapshot.hasError) {
             return Center(child: Text('Error: ${snapshot.error}'));
@@ -160,7 +167,7 @@ class _HomeScreenState extends State<HomeScreen> {
           // 9. Use GridView.builder for a 2-column grid
           return GridView.builder(
             padding: const EdgeInsets.all(10.0),
-            
+
             // 10. This configures the grid
             gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2, // 2 columns
@@ -168,20 +175,20 @@ class _HomeScreenState extends State<HomeScreen> {
               mainAxisSpacing: 10, // Vertical space between cards
               childAspectRatio: 3 / 4, // Makes cards taller than wide
             ),
-            
+
             itemCount: products.length,
             itemBuilder: (context, index) {
               // 1. Get the whole document
               final productDoc = products[index];
               // 2. Get the data map
               final productData = productDoc.data() as Map<String, dynamic>;
-              
+
               // 3. Find your old ProductCard
               return ProductCard(
                 productName: productData['name'],
                 price: productData['price'],
                 imageUrl: productData['imageUrl'],
-                
+
                 // 4. --- THIS IS THE NEW PART ---
                 //    Add the onTap property
                 onTap: () {
@@ -204,4 +211,3 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 }
-
